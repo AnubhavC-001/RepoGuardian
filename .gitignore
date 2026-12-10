@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Generated reports
+reports/*
+
+# Editor
+.vscode/
+
+# Local VS Code extension runtime files
+.github/modernize/.runtime/
+
+# Allow safe example environment configuration
+!.env.example
