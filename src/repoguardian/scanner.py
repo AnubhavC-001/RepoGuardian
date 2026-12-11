@@ -17,11 +17,11 @@ def scan_repository(repo_path):
     """scan local repo and return the staus"""
     repo_path=Path(repo_path).resolve()
     #check if dir exists
-    if not repo_path.isdir():
+    if not repo_path.is_dir():
         raise ValueError("Repo dir doesn't exist")
-    run_git_command(repo_path,"rev_parse","--show-top-toplevel")
+    run_git_command(repo_path,"rev-parse","--show-toplevel")
     #identify  current branch
-    branch = run_git_command(repo_path,"branch","--showcurrent")
+    branch = run_git_command(repo_path,"branch","--show-current")
     if not branch:
         branch = "Detached Head"
     #get machine readable git status
@@ -37,7 +37,7 @@ def scan_repository(repo_path):
         status=line[:2]
         filename=line[3:]
         if status == "??":
-            untracked.append()
+            untracked.append(filename)
         elif status in ("DD", "AU", "UD", "UA", "DU", "AA", "UU"):
             conflicted.append(filename)
 
