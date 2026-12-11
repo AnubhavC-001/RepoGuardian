@@ -42,7 +42,11 @@ def scan_repository(repo_path):
             conflicted.append(filename)
 
         elif "R" in status:
-            renamed.append(filename)
+            if " -> " in filename:
+                old_name, new_name = filename.split(" -> ", 1)
+                renamed.append(new_name)
+            else:
+                renamed.append(filename)
 
         elif "A" in status:
             added.append(filename)
