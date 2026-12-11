@@ -12,3 +12,55 @@ def run_git_command(repo_path,*args):
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip())
     return result.stdout.strip()
+
+def scan_repository(repo_path):
+    """scan local repo and return the staus"""
+    repo_path=Path(repo_path).resolve()
+    #check if dir exists
+    if not repo_path.isdir():
+        raise ValueError("Repo dir doesn't exist")
+    run_git_command(repo_path,"rev_parse","--show-top-toplevel")
+    #identify  current branch
+    branch = run_git_command(repo_path,"branch","--showcurrent")
+    if not branch:
+        branch = "Detached Head"
+    #get machine readable git status
+    status_output=run_git_command(repo_path,"status","--porcelain")
+    modified=[]
+    added=[]
+    deleted=[]
+    untracked=[]
+    renamed=[]
+    conflicted=[]
+    #process each changed line
+    for line in status_output.splitlines():
+        status=line[:2]
+        filename=line[3:]
+        if status == "??":
+            untracked.append()
+        elif status in ("DD", "AU", "UD", "UA", "DU", "AA", "UU"):
+            conflicted.append(filename)
+
+        elif "R" in status:
+            renamed.append(filename)
+
+        elif "A" in status:
+            added.append(filename)
+
+        elif "D" in status:
+            deleted.append(filename)
+
+        elif "M" in status:
+            modified.append(filename)
+
+    return {
+        "repository": str(repo_path),
+        "branch": branch,
+        "modified": modified,
+        "added": added,
+        "deleted": deleted,
+        "untracked": untracked,
+        "renamed": renamed,
+        "conflicted": conflicted,
+        "clean": not bool(status_output)
+    }
