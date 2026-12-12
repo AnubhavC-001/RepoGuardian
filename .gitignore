@@ -20,4 +20,4 @@ reports/*
 # Allow safe example environment configuration
 !.env.example
 
-sample.repo/
+sample_repo/
