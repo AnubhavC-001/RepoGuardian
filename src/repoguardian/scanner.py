@@ -1,7 +1,5 @@
 import subprocess
-import ast
 from pathlib import Path
-import pytest
 
 def run_git_command(repo_path,*args):
     """execute the git command in the repo"""
@@ -15,35 +13,54 @@ def run_git_command(repo_path,*args):
         raise RuntimeError(result.stderr.strip())
     return result.stdout.rstrip("\r\n")
 
+
 def scan_repository(repo_path):
-    """scan local repo and return the staus"""
-    repo_path=Path(repo_path).resolve()
-    #check if dir exists
+    """Scan local repository and return its status."""
+
+    repo_path = Path(repo_path).resolve()
+
+    # Check if directory exists
     if not repo_path.is_dir():
         raise ValueError("Repo dir doesn't exist")
-    run_git_command(repo_path,"rev-parse","--show-toplevel")
-    #identify  current branch
-    branch = run_git_command(repo_path,"branch","--show-current")
+
+    # Verify that the directory is a Git repository
+    run_git_command(repo_path, "rev-parse", "--show-toplevel")
+
+    # Identify current branch
+    branch = run_git_command(repo_path, "branch", "--show-current")
+
     if not branch:
         branch = "Detached HEAD"
-    #get machine readable git status
-    status_output=run_git_command(repo_path,"status","--porcelain")
-    modified=[]
-    added=[]
-    deleted=[]
-    untracked=[]
-    renamed=[]
-    conflicted=[]
-    #process each changed line
-    for line in status_output.splitlines():
-        
-        print(repr(line))
-        status = line[:2]
-        filename = line[3:].strip()
-        
-        # Decode Git's quoted filename representation
-        if filename.startswith('"') and filename.endswith('"'):
-            filename = ast.literal_eval(filename)
+
+    # Get machine-readable Git status using NUL delimiters
+    status_output = run_git_command(
+        repo_path, "status", "--porcelain=v1", "-z"
+    )
+
+    modified = []
+    added = []
+    deleted = []
+    untracked = []
+    renamed = []
+    conflicted = []
+
+    # Split Git output using NUL characters
+    records = status_output.split("\0")
+
+    index = 0
+
+    # Process each Git status record
+    while index < len(records):
+
+        record = records[index]
+        index += 1
+
+        # Ignore empty records
+        if not record:
+            continue
+
+        status = record[:2]
+        filename = record[3:]
 
         # Untracked files
         if status == "??":
@@ -55,11 +72,17 @@ def scan_repository(repo_path):
 
         # Renamed files
         elif "R" in status:
-            if " -> " in filename:
-                old_name, new_name = filename.split(" -> ", 1)
-                renamed.append(new_name)
-            else:
-                renamed.append(filename)
+            renamed.append(filename)
+
+            # Skip the original filename
+            index += 1
+
+        # Copied files
+        elif "C" in status:
+            added.append(filename)
+
+            # Skip the original filename
+            index += 1
 
         # Added files
         elif "A" in status:
