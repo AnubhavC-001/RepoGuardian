@@ -222,6 +222,48 @@ def test_filename_with_spaces(tmp_path):
 
 
 # --------------------------------------------------
+# TEST 11: RENAMED FILE CONTAINING ARROW
+# --------------------------------------------------
+
+def test_renamed_file_with_spaces(tmp_path):
+    """Verify that renamed filenames containing arrows are handled."""
+
+    repo = create_test_repository(tmp_path / "arrow_repo")
+
+    create_committed_file(repo)
+
+    # Rename the file to a name containing ' -> '
+    new_filename = "application version 2.py"
+
+    run_git_command(repo, "mv", "app.py", new_filename)
+
+    result = scan_repository(repo)
+
+    assert result["renamed"] == [new_filename]
+    assert result["clean"] is False
+
+
+# --------------------------------------------------
+# TEST 12: FILENAME WITH LEADING AND TRAILING SPACES
+# --------------------------------------------------
+
+def test_filename_with_leading_spaces(tmp_path):
+    """Verify that filename whitespace is preserved."""
+
+    repo = create_test_repository(tmp_path / "whitespace_repo")
+
+    filename = " notes file.txt"
+
+    file = repo / filename
+    file.write_text("Testing whitespace", encoding="utf-8")
+
+    result = scan_repository(repo)
+
+    assert result["untracked"] == [filename]
+    assert result["clean"] is False
+
+
+# --------------------------------------------------
 # TEST 10: REPOSITORY INFORMATION
 # --------------------------------------------------
 
