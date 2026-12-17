@@ -264,6 +264,31 @@ def test_filename_with_leading_spaces(tmp_path):
 
 
 # --------------------------------------------------
+# TEST 13: MIXED STAGED AND UNSTAGED CHANGES
+# --------------------------------------------------
+
+def test_mixed_staged_and_unstaged_changes(tmp_path):
+    """Verify that staged and unstaged modifications are detected."""
+
+    repo = create_test_repository(tmp_path / "mixed_changes_repo")
+
+    # Create and commit two files
+    app_file = create_committed_file(repo, "app.py")
+    notes_file = create_committed_file(repo, "notes.txt", "Original notes")
+
+    # Modify and stage the first file
+    app_file.write_text('print("Staged change")', encoding="utf-8")
+    run_git_command(repo, "add", "app.py")
+
+    # Modify the second file without staging it
+    notes_file.write_text("Unstaged change", encoding="utf-8")
+
+    result = scan_repository(repo)
+
+    assert set(result["modified"]) == {"app.py", "notes.txt"}
+    assert result["clean"] is False
+
+# --------------------------------------------------
 # TEST 10: REPOSITORY INFORMATION
 # --------------------------------------------------
 
